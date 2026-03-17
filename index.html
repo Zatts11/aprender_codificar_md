@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aprender a codificar |  Matias Durán</title>
+    <link rel="icon" href="https://cdn3.iconfinder.com/data/icons/logos-and-brands-adobe/512/267_Python-1024.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Paleta inspirada en Python */
+            --bg-main: #0d131f; /* Fondo oscuro azulado */
+            --bg-card: #151e2d; /* Tarjetas un poco más claras */
+            --accent: #FFD43B; /* Amarillo Python para resaltar */
+            --accent-blue: #306998; /* Azul Python */
+            --accent-hover: #FFE873; /* Amarillo más brillante para hovers */
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --editor-bg: #05080c;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            background-image: radial-gradient(circle at top right, rgba(48, 105, 152, 0.1), transparent 400px); /* Toque sutil de fondo */
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+        
+        header { text-align: center; margin-bottom: 2rem; }
+        h1 { font-size: 2.5rem; font-weight: 800; letter-spacing: -1px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .subtitle { font-size: 0.9rem; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 2px; }
+
+        .stats-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(48, 105, 152, 0.4);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .progress-container { flex-grow: 1; margin: 0 2rem; }
+        .progress-bg { background: #1e293b; height: 12px; border-radius: 6px; margin-top: 5px; overflow: hidden; }
+        .progress-fill { 
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent)); /* Degradado azul a amarillo */
+            height: 100%; 
+            width: 0%; 
+            border-radius: 6px; 
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px rgba(255, 212, 59, 0.4); /* Brillo en la barra */
+        }
+
+        /* DASHBOARD */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .lesson-card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid #1e293b;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .lesson-card:not(.locked):hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 8px 25px rgba(255, 212, 59, 0.15); /* Efecto glow amarillo */
+        }
+
+        .lesson-card.locked { opacity: 0.5; cursor: not-allowed; }
+        .lesson-card.completed::after {
+            content: "✓";
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: var(--success);
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+        }
+
+        /* VIEWS */
+        .view { display: none; }
+        .view.active { display: block; animation: fadeIn 0.4s ease; }
+
+        .content-box {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .content-box h2 { color: var(--accent); margin-bottom: 1rem; }
+        .content-box h3 { margin: 1.5rem 0 0.5rem 0; color: #e2e8f0; }
+        .content-box ul { margin-left: 1.5rem; margin-bottom: 1rem; }
+        .content-box p { margin-bottom: 1rem; }
+
+        /* EDITOR */
+        .editor-container {
+            border-radius: 0.8rem;
+            overflow: hidden;
+            border: 1px solid rgba(48, 105, 152, 0.5); /* Borde azul python */
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .editor-header {
+            background: #101722;
+            padding: 0.6rem 1rem;
+            display: flex;
+            gap: 6px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        textarea {
+            width: 100%;
+            height: 200px;
+            background: var(--editor-bg);
+            color: #e2e8f0;
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            border: none;
+            outline: none;
+            resize: none;
+            font-size: 1rem;
+        }
+
+        .console {
+            background: #000;
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            color: var(--success);
+            min-height: 80px;
+            border-top: 1px solid #1e293b;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+        }
+
+        .btn {
+            padding: 0.7rem 1.4rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        /* Botones con estilo Python */
+        .btn-primary { 
+            background: var(--accent-blue); 
+            color: white; 
+            box-shadow: 0 4px 10px rgba(48, 105, 152, 0.3);
+        }
+        .btn-primary:hover { 
+            background: var(--accent); 
+            color: var(--bg-main); 
+            box-shadow: 0 4px 15px rgba(255, 212, 59, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .btn-back { 
+            background: transparent; 
+            color: var(--text-dim); 
+            border: 1px solid #334155; 
+            margin-bottom: 1rem; 
+        }
+        .btn-back:hover {
+            color: white;
+            border-color: var(--accent-blue);
+            background: rgba(48, 105, 152, 0.1);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Aprender a codificar</h1>
+            <div class="subtitle">con Matias Durán</div>
+        </header>
+
+        <div class="stats-bar">
+            <div>XP: <span id="xp-count" style="color: var(--accent); font-weight: bold; text-shadow: 0 0 5px rgba(255, 212, 59, 0.5);">0</span></div>
+            <div class="progress-container">
+                <div class="progress-bg"><div id="main-progress" class="progress-fill"></div></div>
+            </div>
+            <div id="level-text" style="font-weight: bold;">Novato</div>
+        </div>
+
+        <div id="dashboard-view" class="view active">
+            <div class="dashboard" id="lesson-grid"></div>
+            <div class="content-box" style="margin-top: 2rem; border: 1px dashed var(--accent);">
+                <h3>Sobre el proyecto</h3>
+                <p>Este es un espacio creado por <b>Matias Durán</b> para dar el primer acceso a la programación. Aquí aprenderás las bases basicas de Python, el lenguaje más popular del mundo, paso a paso.</p>
+            <p class="subtitle" style="text-align: center;"> © 2026 /  Matias Durán / Todos los Derechos Reservados. </p>
+            </div>
+        </div>
+
+        <div id="lesson-view" class="view">
+            <button class="btn btn-back" onclick="goHome()">← Volver al menú</button>
+            <div id="lesson-content"></div>
+        </div>
+    </div>
+
+    <script>
+        const lessons = [
+            {
+                id: 0,
+                title: "Introducción",
+                desc: "¿Qué es realmente programar?",
+                xp: 50,
+                isTheory: true,
+                html: `
+                    <div class="content-box">
+                        <h2>Lección 0: El arte de pensar como programador</h2>
+                        <p>Programar no es escribir símbolos raros; es <strong>resolver problemas</strong>. La computadora es muy rápida pero muy "tonta", por lo que necesita instrucciones exactas.</p>
+                        
+                        <h3>¿Qué es un Algoritmo?</h3>
+                        <p>Es una serie de pasos para resolver un problema. Por ejemplo, tu rutina para lavarte los dientes es un algoritmo.</p>
+                        <img src="https://zimbronapps.com/wp-content/uploads/2017/11/Ejemplo-de-Algoritmo.png" width="300">
+                        <h3>¿Qué es Codificar?</h3>
+                        <p>Es traducir ese algoritmo a un lenguaje que la computadora entienda, como <strong>Python</strong>. Python es ideal porque se lee casi como el inglés.</p>
+                        <img src="https://panamahitek.com/wp-content/uploads/2021/03/python-696x465.jpg" width="300">
+                        <h3>Conceptos Clave:</h3>
+                        <ul>
+                            <li><strong>Sintaxis:</strong> Son las reglas gramaticales del código. Un punto fuera de lugar puede causar un <strong>Error</strong>.</li>
+                            <li><strong>Error (Bug):</strong> Es simplemente una instrucción que la computadora no entendió. ¡No les tengas miedo!</li>
+                        </ul>
+                        <img src="https://akdemy.net/wp-content/uploads/2023/04/Python-Logo.png" width="300">
+                        <p>En Python, para mostrar algo en pantalla usamos: <code>print("Hola mundo")</code></p>
+                        <button class="btn btn-primary" onclick="completeLesson(0)">¡Entendido, empecemos!</button>
+                    </div>
+                `
+            },
+            {
+                id: 1,
+                title: "Variables y Print",
+                desc: "Guardar y mostrar datos.",
+                xp: 100,
+                isTheory: false,
+                target: ["print", "=", "nombre", "edad"],
+                html: `
+                    <div class="content-box">
+                        <h2>Lección 1: Las cajas de información</h2>
+                        <p>Una <strong>Variable</strong> es como una caja donde guardas un valor para usarlo después. Usamos el signo <code>=</code> para asignar un valor.</p>
+                        <p><strong>¿Por qué se usan?</strong> Imagina que tienes que escribir tu nombre en 100 lugares de un código. Si lo guardas en una variable <code>nombre</code>, solo cambias el valor de la caja una vez y se actualiza en todos lados.</p>
+                        
+                        <img src="https://niixer.com/wp-content/uploads/2023/02/image-11.png" width="300">
+
+                        <h3>El comando print()</h3>
+                        <p>Es la forma en que el programa nos "habla". Muestra lo que hay dentro de los paréntesis en la consola.</p>
+                        
+                        <div style="background: #000; padding: 10px; border-radius: 5px; font-family: monospace; color: #ccc;">
+                            nombre = "Matias" <br>
+                            print(nombre)
+                        </div>
+                        
+                        <h3>Reto del Estudiante:</h3>
+                        <p>Crea una variable llamada <b>nombre</b> con tu nombre, otra llamada <b>edad</b> con tu edad, y usa <b>print()</b> para mostrar ambas en la consola.</p>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                title: "Input e Interacción",
+                desc: "Hablar con el programa.",
+                xp: 150,
+                isTheory: false,
+                target: ["input", "print"],
+                html: `
+                    <div class="content-box">
+                        <h2>Lección 2: Programas Interactivos</h2>
+                        <p>Hasta ahora, el programa solo muestra cosas. Pero, ¿cómo recibimos datos del usuario? Usamos <code>input()</code>.</p>
+                        
+                        <h3>¿Por qué es importante?</h3>
+                        <p>Sin <code>input()</code>, aplicaciones como Facebook o Netflix no existirían, ya que no podrías escribir tu usuario ni buscar películas.</p>
+                        <p><strong>Ejemplo:</strong> <code>nombre = input("¿Cómo te llamas?")</code> detiene el programa y espera a que escribas algo.</p>
+                        <img src="https://th.bing.com/th/id/R.2b564c4236287190134dfd0db99ebe26?rik=Kx36bmObXDrD%2fA&pid=ImgRaw&r=0" width="300">
+                        <h3>Reto del Estudiante:</h3>
+                        <p>Escribe un programa que pida el nombre y la edad del usuario usando <b>input()</b> y luego los imprima usando <b>print()</b>.</p>
+                        <h3>Ejemplo:<h3>
+                        <img src="https://codigospython.com/wp-content/uploads/2023/04/funcion-input.jpg" width="300">
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                title: "Lógica y Bucles",
+                desc: "Tomar decisiones y repetir.",
+                xp: 200,
+                isTheory: false,
+                target: ["if", "print"],
+                html: `
+                    <div class="content-box">
+                        <h2>Lección 3: Inteligencia y Repetición</h2>
+                        <p>Aquí es donde el código se vuelve "inteligente".</p>
+                        
+                        <h3>Condicionales (if):</h3>
+                        <p>Permiten que el programa tome decisiones. "Si (if) la edad es mayor a 18, dile que puede pasar; si no (else), dile que no".</p>
+
+                        <img src="https://controlautomaticoeducacion.com/wp-content/uploads/if-else.png" width="300">
+                        <h3>Bucles (Loops):</h3>
+                        <p>Sirven para repetir tareas. En lugar de escribir 10 veces <code>print("Hola")</code>, usamos un bucle que lo haga por nosotros.</p>
+                        
+                        <img src="https://pythonchik.ru/pic/lb1/cover_d9b1b12e-0efa-4353-b29b-cc6b8e7a7ed7_small.jpeg" width="300">
+                        <h3>Reto Final:</h3>
+                        <p>Pide un número al usuario. Usa un <b>if</b> para imprimir "Es mayor" si el número es mayor a 10. Luego, usa un <b>print</b> para mostrar cualquier mensaje.</p>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                title: "Finalización",
+                desc: "¡Eres un programador iniciante!",
+                xp: 0,
+                isTheory: true,
+                html: `
+                    <div class="content-box" style="text-align:center; border: 2px solid var(--success);">
+                        <h2 style="color: var(--success)">¡MINI CURSO COMPLETADO! </h2>
+                        <p>Felicidades por dar tus primeros pasos reales en este mundo.</p>
+                        <p>Has aprendido:</p>
+                        <ul style="display: inline-block; text-align: left;">
+                            <li>Variables (Guardar datos)</li>
+                            <li>Input/Output (Interacción)</li>
+                            <li>Lógica (Toma de decisiones)</li>
+                            <li>Pensamiento Algorítmico</li>
+                        </ul>
+                        <h1 style="color:var(--accent); margin: 1.5rem 0" id="final-xp-display">0 XP</h1>
+                        <p><em>"La programación no es una habilidad de genios, es una herramienta para creadores."</em></p>
+                        <button class="btn btn-primary" onclick="resetAll()">Reiniciar y practicar de nuevo</button>
+                    </div>
+                `
+            }
+        ];
+
+        let state = JSON.parse(localStorage.getItem('edu_py_data')) || {
+            xp: 0,
+            unlocked: [0],
+            completed: []
+        };
+
+        function init() {
+            renderDashboard();
+            updateStats();
+        }
+
+        function renderDashboard() {
+            const grid = document.getElementById('lesson-grid');
+            grid.innerHTML = '';
+            lessons.forEach(l => {
+                const isLocked = !state.unlocked.includes(l.id);
+                const isDone = state.completed.includes(l.id);
+                const div = document.createElement('div');
+                div.className = `lesson-card ${isLocked ? 'locked' : ''} ${isDone ? 'completed' : ''}`;
+                div.innerHTML = `
+                    <div style="font-size: 0.7rem; color: var(--accent); margin-bottom: 5px;">MÓDULO ${l.id}</div>
+                    <h3>${l.title}</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-dim);">${l.desc}</p>
+                    <br><b style="color: var(--accent);">+${l.xp} XP</b>
+                `;
+                if (!isLocked) div.onclick = () => openLesson(l.id);
+                grid.appendChild(div);
+            });
+        }
+
+        function openLesson(id) {
+            const lesson = lessons[id];
+            const container = document.getElementById('lesson-content');
+            document.getElementById('dashboard-view').classList.remove('active');
+            document.getElementById('lesson-view').classList.add('active');
+            
+            let finalHtml = lesson.html;
+            
+            if (!lesson.isTheory) {
+                finalHtml += `
+                    <div class="editor-container">
+                        <div class="editor-header">
+                            <div class="dot" style="background:#ff5f56"></div>
+                            <div class="dot" style="background:#ffbd2e"></div>
+                            <div class="dot" style="background:#27c93f"></div>
+                            <span style="font-size: 0.7rem; margin-left: 10px; color: var(--text-dim)">ejercicio.py</span>
+                        </div>
+                        <textarea id="code-input" placeholder="Escribe tu código aquí..."></textarea>
+                        <div class="console" id="console-out"># Consola lista. Escribe tu código y presiona ejecutar.</div>
+                    </div>
+                    <div style="display:flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+                        <p style="font-size: 0.8rem; color: var(--text-dim);">Asegúrate de usar los conceptos explicados.</p>
+                        <button class="btn btn-primary" onclick="checkCode(${id})">Ejecutar Código</button>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = finalHtml;
+            if(id === 4) document.getElementById('final-xp-display').innerText = state.xp + " XP";
+            window.scrollTo(0,0);
+        }
+
+        function checkCode(id) {
+            const code = document.getElementById('code-input').value.toLowerCase();
+            const out = document.getElementById('console-out');
+            const lesson = lessons[id];
+            
+            out.style.color = "var(--accent)";
+            out.innerText = ">>> Python procesando código...";
+
+            setTimeout(() => {
+                const missing = lesson.target.filter(t => !code.includes(t));
+                if (missing.length === 0) {
+                    out.style.color = "var(--success)";
+                    out.innerText = ">>> SALIDA:\n¡Excelente! El código cumple con los requisitos pedagógicos.\n\nResultado: Ejecución exitosa. +"+lesson.xp+" XP.";
+                    setTimeout(() => completeLesson(id), 2000);
+                } else {
+                    out.style.color = "var(--error)";
+                    out.innerText = ">>> ERROR PEDAGÓGICO:\nTu código no parece incluir los conceptos: " + missing.join(", ") + ".\nIntenta seguir las instrucciones del reto.";
+                }
+            }, 800);
+        }
+
+        function completeLesson(id) {
+            if (!state.completed.includes(id)) {
+                state.completed.push(id);
+                state.xp += lessons[id].xp;
+                if (lessons[id + 1] && !state.unlocked.includes(id + 1)) state.unlocked.push(id + 1);
+                save();
+            }
+            goHome();
+        }
+
+        function goHome() {
+            document.getElementById('lesson-view').classList.remove('active');
+            document.getElementById('dashboard-view').classList.add('active');
+            updateStats();
+            renderDashboard();
+        }
+
+        function updateStats() {
+            document.getElementById('xp-count').innerText = state.xp;
+            const progress = (state.completed.length / (lessons.length - 1)) * 100;
+            document.getElementById('main-progress').style.width = progress + "%";
+            
+            let rank = "Novato";
+            if(state.xp >= 150) rank = "Nuevo";
+            if(state.xp >= 300) rank = "Aprendiz";
+            if(state.xp >= 500) rank = "Iniciante";
+            
+            document.getElementById('level-text').innerText = rank;
+        }
+
+        function save() { localStorage.setItem('edu_py_data', JSON.stringify(state)); }
+        function resetAll() { if(confirm("¿Quieres reiniciar el curso?")) { localStorage.clear(); location.reload(); } }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
